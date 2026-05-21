@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Gemini AI Chat</title>
+
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700&family=DM+Mono:wght@400;500&display=swap"
+    rel="stylesheet" />
+
+  <style>
+    :root {
+      --bg-deep: #080c14;
+      --bg-mid: #0d1424;
+      --bg-card: #111827;
+      --bg-hover: #1a2540;
+      --border: #1e2d45;
+      --accent: #10a37f;
+      /* Updated to a Gemini-like teal/green */
+      --accent-dim: #0d6e56;
+      --text-main: #e8edf5;
+      --text-muted: #6b82a8;
+      --user-bg: #144033;
+      --bot-bg: #111f35;
+      --danger: #ef4444;
+      --success: #22c55e;
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      background: var(--bg-deep);
+      color: var(--text-main);
+      font-family: 'Syne', system-ui, sans-serif;
+      height: 100vh;
+      overflow: hidden;
+    }
+
+    .app {
+      display: flex;
+      height: 100vh;
+    }
+
+    /* ── SIDEBAR ── */
+    .sidebar {
+      width: 280px;
+      background: var(--bg-mid);
+      border-right: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+    }
+
+    .sidebar-header {
+      padding: 1.1rem 1.2rem;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .sidebar-header h5 {
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+      margin: 0;
+    }
+
+    .btn-new {
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      color: #fff;
+      width: 30px;
+      height: 30px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: .15s;
+    }
+
+    .btn-new:hover {
+      background: #0e8a6b;
+    }
+
+    .chat-history {
+      flex: 1;
+      overflow-y: auto;
+      padding: .75rem;
+    }
+
+    .history-item {
+      background: var(--bg-card);
+      border-radius: 12px;
+      padding: 10px 12px;
+      margin-bottom: 8px;
+      cursor: pointer;
+      border: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      transition: .15s;
+    }
+
+    .history-item:hover {
+      background: var(--bg-hover);
+      border-color: var(--accent);
+    }
+
+    .history-item.active-chat {
+      border-left: 3px solid var(--accent);
+      background: var(--bg-hover);
+    }
+
+    .history-title {
+      font-size: .85rem;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .history-preview {
+      font-size: .72rem;
+      color: var(--text-muted);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .delete-chat {
+      opacity: .3;
+      color: var(--danger);
+      transition: .15s;
+      background: none;
+      border: none;
+      padding: 2px 4px;
+    }
+
+    .history-item:hover .delete-chat {
+      opacity: 1;
+    }
+
+    .sidebar-footer {
+      padding: .75rem 1rem;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ── MAIN ── */
+    .main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+
+    .topbar {
+      background: var(--bg-mid);
+      border-bottom: 1px solid var(--border);
+      padding: .75rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+
+      0%,
+      100% {
+        opacity: 1
+      }
+
+      50% {
+        opacity: .4
+      }
+    }
+
+    .brand-label {
+      font-size: .95rem;
+      font-weight: 700;
+      letter-spacing: .04em;
+    }
+
+    .chat-area {
+      flex: 1;
+      overflow-y: auto;
+      padding: 24px 28px;
+      display: flex;
+      flex-direction: column;
+      gap: .85rem;
+    }
+
+    .message {
+      max-width: 78%;
+      padding: 13px 18px;
+      border-radius: 20px;
+      line-height: 1.55;
+      animation: fadeUp .2s ease;
+      word-break: break-word;
+      font-size: .93rem;
+    }
+
+    .user {
+      align-self: flex-end;
+      background: var(--user-bg);
+      border-bottom-right-radius: 5px;
+    }
+
+    .bot {
+      align-self: flex-start;
+      background: var(--bot-bg);
+      border-bottom-left-radius: 5px;
+      border: 1px solid var(--border);
+    }
+
+    .message img {
+      max-width: 100%;
+      border-radius: 12px;
+      margin-top: 10px;
+      border: 1px solid var(--border);
+    }
+
+    @keyframes fadeUp {
+      from {
+        opacity: 0;
+        transform: translateY(6px)
+      }
+
+      to {
+        opacity: 1;
+        transform: translateY(0)
+      }
+    }
+
+    /* ── INPUT ── */
+    .input-area {
+      padding: 1rem 1.5rem;
+      background: var(--bg-mid);
+      border-top: 1px solid var(--border);
+    }
+
+    .file-preview-card {
+      background: var(--bg-card);
+      border-radius: 14px;
+      padding: 10px 14px;
+      margin-bottom: 10px;
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .input-row {
+      display: flex;
+      gap: 8px;
+    }
+
+    .attach-btn {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      color: var(--text-muted);
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .attach-btn:hover {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+
+    .msg-input {
+      flex: 1;
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 12px !important;
+      color: var(--text-main) !important;
+      padding: 10px 16px !important;
+      font-family: inherit;
+      font-size: .92rem;
+      resize: none;
+      outline: none;
+    }
+
+    .msg-input:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2px rgba(16, 163, 127, .2) !important;
+    }
+
+    .msg-input::placeholder {
+      color: var(--text-muted);
+    }
+
+    .send-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 12px;
+      color: #fff;
+      width: 44px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: .15s;
+    }
+
+    .send-btn:hover {
+      background: #0e8a6b;
+    }
+
+    .send-btn:disabled {
+      background: var(--accent-dim);
+      cursor: not-allowed;
+    }
+
+    .hint {
+      font-size: .73rem;
+      color: var(--text-muted);
+      margin-top: .5rem;
+    }
+
+    /* ── CONTROLS ── */
+    .form-select-sm {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border) !important;
+      color: var(--text-main) !important;
+      border-radius: 8px !important;
+      font-size: .82rem !important;
+    }
+
+    .token-badge {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 5px 12px;
+      font-size: .8rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: .15s;
+    }
+
+    .token-badge:hover {
+      border-color: var(--accent);
+    }
+
+    /* ── TYPING ── */
+    .typing {
+      display: flex;
+      gap: 5px;
+      padding: 4px 0;
+    }
+
+    .typing span {
+      width: 7px;
+      height: 7px;
+      background: var(--text-muted);
+      border-radius: 50%;
+      animation: bounce 1.3s infinite;
+    }
+
+    .typing span:nth-child(2) {
+      animation-delay: .2s
+    }
+
+    .typing span:nth-child(3) {
+      animation-delay: .4s
+    }
+
+    @keyframes bounce {
+
+      0%,
+      80%,
+      100% {
+        transform: translateY(0);
+        opacity: .4
+      }
+
+      40% {
+        transform: translateY(-5px);
+        opacity: 1
+      }
+    }
+
+    /* ── WELCOME ── */
+    .welcome-box {
+      margin: auto;
+      text-align: center;
+      opacity: .8;
+      max-width: 360px;
+    }
+
+    .welcome-icon {
+      font-size: 56px;
+      color: var(--accent);
+      margin-bottom: 16px;
+      filter: drop-shadow(0 0 20px rgba(16, 163, 127, .4));
+    }
+
+    .welcome-box h3 {
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-bottom: 8px;
+    }
+
+    .welcome-box p {
+      font-size: .85rem;
+      color: var(--text-muted);
+      line-height: 1.6;
+    }
+
+    /* ── MODAL ── */
+    .modal-content {
+      background: var(--bg-mid) !important;
+      border: 1px solid var(--border) !important;
+      border-radius: 16px !important;
+    }
+
+    .modal-header,
+    .modal-footer {
+      border-color: var(--border) !important;
+    }
+
+    .form-control {
+      background: var(--bg-card) !important;
+      border: 1px solid var(--border) !important;
+      color: var(--text-main) !important;
+      border-radius: 10px !important;
+    }
+
+    .form-control:focus {
+      border-color: var(--accent) !important;
+      box-shadow: 0 0 0 2px rgba(16, 163, 127, .2) !important;
+    }
+
+    @media(max-width:768px) {
+      .sidebar {
+        display: none
+      }
+
+      .message {
+        max-width: 92%
+      }
+
+      .chat-area {
+        padding: 16px
+      }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="app">
+
+    <div class="sidebar">
+      <div class="sidebar-header">
+        <h5><i class="bi bi-chat-square-dots me-2 text-primary"></i>Conversations</h5>
+        <button class="btn-new" onclick="createNewChat()" title="New chat"><i class="bi bi-plus-lg"
+            style="font-size:.85rem"></i></button>
+      </div>
+      <div class="chat-history" id="historyContainer"></div>
+      <div class="sidebar-footer">
+        <small class="text-secondary d-block text-center" style="font-size:.72rem">💾 Saved in browser</small>
+      </div>
+    </div>
+
+    <div class="main">
+      <div class="topbar">
+        <div class="brand">
+          <div class="brand-dot"></div>
+          <span class="brand-label">Chat Bot</span>
+        </div>
+        <div class="d-flex gap-2 align-items-center flex-wrap">
+          <select id="modeSelect" class="form-select form-select-sm" style="width:145px">
+            <option value="text">💬 Text (Gemini)</option>
+            <option value="image">🎨 Image (HF)</option>
+          </select>
+          <div class="token-badge" id="hfTokenBadge" style="display:none" data-bs-toggle="modal"
+            data-bs-target="#tokenModal">
+            <i class="bi bi-key-fill"></i>
+            <span id="tokenStatusBadge">Set HF Token</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="chat-area" id="chatMessagesContainer">
+        <div class="welcome-box" id="welcomePlaceholder">
+          <div class="welcome-icon"><i class="bi bi-stars"></i></div>
+          <h3>Ask me anything</h3>
+          <p>Powered by Gemini 1.5 Flash. Switch to <strong>Image Mode</strong> to generate images via Hugging Face
+            (requires HF token).</p>
+        </div>
+      </div>
+
+      <div class="input-area">
+        <div id="filePreviewContainer"></div>
+        <div class="input-row">
+          <label class="attach-btn" title="Attach file">
+            <i class="bi bi-paperclip"></i>
+            <input type="file" id="fileInput" hidden accept="image/*,.pdf,.doc,.docx,.txt" />
+          </label>
+          <input type="text" class="msg-input" id="messageInput" placeholder="Type a message…" autocomplete="off">
+          <button class="send-btn" id="sendBtn" title="Send">
+            <i class="bi bi-send-fill" style="font-size:.85rem"></i>
+          </button>
+        </div>
+        <div class="hint" id="modeHint">Done BY Mohamed Ahmed Abd EL-Kawy as a task for GenAI Course</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal fade" id="tokenModal" tabindex="-1" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-white">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="bi bi-shield-lock me-2"></i>Hugging Face Token</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <p class="mb-3" style="font-size:.85rem;color:var(--text-muted)">
+            Required for image generation. Get your free token at
+            <a href="https://huggingface.co/settings/tokens" target="_blank"
+              class="text-primary">huggingface.co/settings/tokens</a>
+          </p>
+          <input type="password" class="form-control" id="hfTokenInput" placeholder="hf_xxxxxxxxxxxxxxxxxxxx"
+            autocomplete="off">
+          <div class="form-check mt-3">
+            <input class="form-check-input" type="checkbox" id="rememberTokenCheckbox" checked>
+            <label class="form-check-label" style="font-size:.82rem">Remember in browser</label>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary btn-sm" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-primary btn-sm" id="saveTokenBtn">Save Token</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    // ── PROXY ENDPOINTS ───────────────────────────────────────────────────────────
+    const PROXY_API = "http://localhost:3000/api";
+    const PROXY_IMAGE_API = "http://localhost:3000/api/image";
+
+    // ── STORAGE KEYS (Updated to prevent conflicts with old Claude history) ──────
+    const STORAGE_CONVERSATIONS = "gemini_chat_conversations";
+    const STORAGE_ACTIVE_ID = "gemini_active_chat_id";
+    const STORAGE_TOKEN = "hf_user_token";
+
+    // ── STATE ─────────────────────────────────────────────────────────────────────
+    let currentConversationId = null;
+    let conversations = [];
+    let hfToken = localStorage.getItem(STORAGE_TOKEN) || "";
+    let selectedFile = null;
+    let isLoading = false;
+
+    // ── DOM ───────────────────────────────────────────────────────────────────────
+    const chatContainer = document.getElementById("chatMessagesContainer");
+    const messageInput = document.getElementById("messageInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const modeSelect = document.getElementById("modeSelect");
+    const fileInput = document.getElementById("fileInput");
+    const filePreviewDiv = document.getElementById("filePreviewContainer");
+    const historyContainer = document.getElementById("historyContainer");
+    const hfTokenBadge = document.getElementById("hfTokenBadge");
+    const tokenStatusSpan = document.getElementById("tokenStatusBadge");
+    const modeHint = document.getElementById("modeHint");
+
+    // ── MODE SWITCH ───────────────────────────────────────────────────────────────
+    modeSelect.addEventListener("change", () => {
+      const isImage = modeSelect.value === "image";
+      hfTokenBadge.style.display = isImage ? "flex" : "none";
+      modeHint.textContent = isImage
+        ? "Image generation via Hugging Face — requires HF token."
+        : "Powered by Gemini 1.5 Flash — secure via local proxy.";
+    });
+
+    // ── UTIL ──────────────────────────────────────────────────────────────────────
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
+    }
+
+    function updateTokenUI() {
+      if (hfToken && hfToken.startsWith("hf_")) {
+        tokenStatusSpan.innerHTML = `<i class="bi bi-check-circle-fill text-success"></i> Token set`;
+      } else {
+        tokenStatusSpan.innerHTML = `<i class="bi bi-exclamation-triangle-fill text-warning"></i> Set HF Token`;
+      }
+    }
+    updateTokenUI();
+
+    // ── STORAGE ───────────────────────────────────────────────────────────────────
+    function persistConversations() {
+      localStorage.setItem(STORAGE_CONVERSATIONS, JSON.stringify(conversations));
+    }
+
+    function initConversations() {
+      const stored = localStorage.getItem(STORAGE_CONVERSATIONS);
+      if (stored) { try { conversations = JSON.parse(stored); } catch (e) { conversations = []; } }
+      if (!conversations || conversations.length === 0) {
+        const defaultId = Date.now().toString();
+        conversations = [{ id: defaultId, name: "New Chat", messages: [] }];
+        persistConversations();
+      }
+      let activeId = localStorage.getItem(STORAGE_ACTIVE_ID);
+      if (!activeId || !conversations.find(c => c.id === activeId)) {
+        activeId = conversations[0].id;
+      }
+      currentConversationId = activeId;
+      localStorage.setItem(STORAGE_ACTIVE_ID, currentConversationId);
+    }
+
+    // ── RENDER ────────────────────────────────────────────────────────────────────
+    function renderMessages() {
+      const conv = conversations.find(c => c.id === currentConversationId);
+      if (!conv) return;
+      chatContainer.innerHTML = "";
+      if (conv.messages.length === 0) {
+        chatContainer.innerHTML = `
+        <div class="welcome-box">
+          <div class="welcome-icon"><i class="bi bi-robot"></i></div>
+          <h3>New conversation</h3>
+          <p>Ask anything or switch to Image Mode to generate pictures.</p>
+        </div>`;
+        return;
+      }
+      conv.messages.forEach(msg => {
+        const div = document.createElement("div");
+        div.classList.add("message", msg.role === "user" ? "user" : "bot");
+        div.innerHTML = msg.content_html;
+        chatContainer.appendChild(div);
+      });
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+
+    function renderHistorySidebar() {
+      historyContainer.innerHTML = "";
+      conversations.forEach(conv => {
+        const isActive = conv.id === currentConversationId;
+        const preview = conv.messages.length
+          ? (conv.messages[0]?.rawText?.substring(0, 40) || "…")
+          : "Empty";
+        const name = conv.name.length > 28 ? conv.name.slice(0, 26) + "…" : conv.name;
+        const wrapper = document.createElement("div");
+        wrapper.className = `history-item${isActive ? ' active-chat' : ''}`;
+        wrapper.innerHTML = `
+        <div class="history-content" style="flex:1;overflow:hidden" data-id="${conv.id}">
+          <div class="history-title">${escapeHtml(name)}</div>
+          <div class="history-preview">${escapeHtml(preview)}</div>
+        </div>
+        <button class="delete-chat" data-id="${conv.id}" title="Delete"><i class="bi bi-trash3" style="font-size:.8rem"></i></button>`;
+        wrapper.querySelector(".history-content").addEventListener("click", () => switchConversation(conv.id));
+        wrapper.querySelector(".delete-chat").addEventListener("click", e => { e.stopPropagation(); deleteConversation(conv.id); });
+        historyContainer.appendChild(wrapper);
+      });
+    }
+
+    // ── CONVERSATION ACTIONS ──────────────────────────────────────────────────────
+    function switchConversation(id) {
+      if (!conversations.find(c => c.id === id)) return;
+      currentConversationId = id;
+      localStorage.setItem(STORAGE_ACTIVE_ID, id);
+      renderMessages();
+      renderHistorySidebar();
+    }
+
+    function createNewChat() {
+      const id = Date.now().toString();
+      conversations.unshift({ id, name: "New Chat", messages: [] });
+      persistConversations();
+      currentConversationId = id;
+      localStorage.setItem(STORAGE_ACTIVE_ID, id);
+      renderMessages();
+      renderHistorySidebar();
+    }
+    window.createNewChat = createNewChat;
+
+    function deleteConversation(id) {
+      if (conversations.length === 1) {
+        conversations[0].messages = [];
+        conversations[0].name = "New Chat";
+        persistConversations();
+        if (currentConversationId === id) renderMessages();
+        renderHistorySidebar();
+        return;
+      }
+      const idx = conversations.findIndex(c => c.id === id);
+      if (idx !== -1) conversations.splice(idx, 1);
+      if (currentConversationId === id) {
+        currentConversationId = conversations[0].id;
+        localStorage.setItem(STORAGE_ACTIVE_ID, currentConversationId);
+      }
+      persistConversations();
+      renderMessages();
+      renderHistorySidebar();
+    }
+    window.deleteConversation = deleteConversation;
+
+    function addMessage(role, contentHtml, rawText = "") {
+      const conv = conversations.find(c => c.id === currentConversationId);
+      if (!conv) return;
+      conv.messages.push({ role, content_html: contentHtml, rawText: rawText || contentHtml, timestamp: Date.now() });
+      if (role === "user" && conv.messages.length === 1) {
+        conv.name = (rawText || contentHtml).slice(0, 35) + ((rawText || contentHtml).length > 35 ? "…" : "");
+      }
+      persistConversations();
+      renderMessages();
+      renderHistorySidebar();
+    }
+
+    // ── TYPING INDICATOR ──────────────────────────────────────────────────────────
+    function showTyping() {
+      const div = document.createElement("div");
+      div.id = "typingIndicator";
+      div.classList.add("message", "bot");
+      div.innerHTML = `<div class="typing"><span></span><span></span><span></span></div>`;
+      chatContainer.appendChild(div);
+      chatContainer.scrollTop = chatContainer.scrollHeight;
+    }
+    function removeTyping() {
+      document.getElementById("typingIndicator")?.remove();
+    }
+
+    // ── FILE HANDLING ─────────────────────────────────────────────────────────────
+    function handleFilePreview(file) {
+      selectedFile = file;
+      if (!file) return;
+      const sizeKB = (file.size / 1024).toFixed(1);
+      if (file.type.startsWith("image/")) {
+        const reader = new FileReader();
+        reader.onload = e => {
+          filePreviewDiv.innerHTML = `
+          <div class="file-preview-card">
+            <img src="${e.target.result}" style="width:60px;height:60px;object-fit:cover;border-radius:8px">
+            <div style="flex:1"><div style="font-size:.83rem">${escapeHtml(file.name)}</div><small style="color:var(--text-muted)">${sizeKB} KB</small></div>
+            <button class="btn btn-sm btn-danger rounded-pill" id="clearFileBtn"><i class="bi bi-x"></i></button>
+          </div>`;
+          document.getElementById("clearFileBtn")?.addEventListener("click", clearFile);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        filePreviewDiv.innerHTML = `
+        <div class="file-preview-card">
+          <i class="bi bi-file-earmark-text fs-3 text-primary"></i>
+          <div style="flex:1"><div style="font-size:.83rem">${escapeHtml(file.name)}</div><small style="color:var(--text-muted)">${sizeKB} KB</small></div>
+          <button class="btn btn-sm btn-danger rounded-pill" id="clearFileBtn"><i class="bi bi-x"></i></button>
+        </div>`;
+        document.getElementById("clearFileBtn")?.addEventListener("click", clearFile);
+      }
+    }
+    function clearFile() { selectedFile = null; fileInput.value = ""; filePreviewDiv.innerHTML = ""; }
+    fileInput.addEventListener("change", e => { if (e.target.files.length) handleFilePreview(e.target.files[0]); else clearFile(); });
+
+    // ── GEMINI TEXT API (VIA PROXY) ───────────────────────────────────────────────
+    async function callGemini(userText, conversationHistory) {
+      const apiMessages = conversationHistory.map(msg => ({
+        role: msg.role === "user" ? "user" : "assistant", // Backend will map assistant -> model
+        content: msg.rawText || msg.content_html
+      }));
+
+      const response = await fetch(PROXY_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          messages: apiMessages
+        })
+      });
+
+      if (!response.ok) {
+        const err = await response.text();
+        throw new Error(`Proxy API error ${response.status}: ${err.slice(0, 120)}`);
+      }
+      const data = await response.json();
+      return data.reply || "No response";
+    }
+
+    // ── HF IMAGE API (VIA PROXY) ──────────────────────────────────────────────────
+    async function callImageGeneration(prompt) {
+      if (!hfToken || !hfToken.startsWith("hf_")) {
+        throw new Error("No Hugging Face token set. Click 'Set HF Token' above.");
+      }
+      const response = await fetch(PROXY_IMAGE_API, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ inputs: prompt, token: hfToken })
+      });
+
+      if (!response.ok) {
+        const errText = await response.text();
+        throw new Error(`Image API ${response.status}: ${errText.slice(0, 120)}`);
+      }
+      const blob = await response.blob();
+      return await new Promise(resolve => {
+        const reader = new FileReader();
+        reader.onloadend = () => resolve(reader.result);
+        reader.readAsDataURL(blob);
+      });
+    }
+
+    // ── SEND ──────────────────────────────────────────────────────────────────────
+    async function sendMessage() {
+      if (isLoading) return;
+      const userText = messageInput.value.trim();
+      const mode = modeSelect.value;
+
+      if (!userText && !selectedFile) return;
+      if (mode === "image" && !userText) {
+        alert("Please enter a prompt for image generation.");
+        return;
+      }
+      if (mode === "image" && (!hfToken || !hfToken.startsWith("hf_"))) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById("tokenModal")).show();
+        return;
+      }
+
+      document.getElementById("welcomePlaceholder")?.remove();
+
+      let userHTML = `<div>${escapeHtml(userText)}</div>`;
+      let fileContext = "";
+      if (selectedFile && mode === "text") {
+        if (selectedFile.type.startsWith("image/")) {
+          const imgUrl = URL.createObjectURL(selectedFile);
+          userHTML += `<img src="${imgUrl}" style="max-width:220px; margin-top:8px;" />`;
+          fileContext = `\n[Attached image: ${selectedFile.name}]`;
+        } else {
+          userHTML += `<div class="mt-2 p-2 rounded" style="background:var(--bg-card);font-size:.8rem"><i class="bi bi-file-earmark me-1"></i>${escapeHtml(selectedFile.name)}</div>`;
+          fileContext = `\n[Attached file: ${selectedFile.name}, type: ${selectedFile.type}]`;
+        }
+      }
+
+      const finalRaw = userText + (fileContext ? " " + fileContext : "");
+      addMessage("user", userHTML, finalRaw);
+      messageInput.value = "";
+      clearFile();
+
+      isLoading = true;
+      sendBtn.disabled = true;
+      showTyping();
+
+      try {
+        if (mode === "text") {
+          const conv = conversations.find(c => c.id === currentConversationId);
+          const history = conv ? conv.messages : [];
+          const reply = await callGemini(finalRaw, history);
+          removeTyping();
+          const replyHtml = `<div>${escapeHtml(reply).replace(/\n/g, "<br>")}</div>`;
+          addMessage("bot", replyHtml, reply);
+        } else {
+          const imageData64 = await callImageGeneration(userText);
+          removeTyping();
+          const imgHtml = `<div><strong>🎨 ${escapeHtml(userText)}</strong><br/><img src="${imageData64}" alt="generated" style="max-width:100%;margin-top:8px;border-radius:12px;"/></div>`;
+          addMessage("bot", imgHtml, `[Generated image: ${userText}]`);
+        }
+      } catch (err) {
+        removeTyping();
+        console.error(err);
+        let msg = err.message || "Something went wrong.";
+        addMessage("bot", `<div style="color:var(--danger)">⚠️ ${escapeHtml(msg)}</div>`, msg);
+      } finally {
+        isLoading = false;
+        sendBtn.disabled = false;
+        messageInput.focus();
+      }
+    }
+
+    sendBtn.addEventListener("click", sendMessage);
+    messageInput.addEventListener("keypress", e => { if (e.key === "Enter") sendMessage(); });
+
+    // ── HF TOKEN MODAL ────────────────────────────────────────────────────────────
+    document.getElementById("saveTokenBtn").addEventListener("click", () => {
+      const val = document.getElementById("hfTokenInput").value.trim();
+      if (val && val.startsWith("hf_")) {
+        hfToken = val;
+        if (document.getElementById("rememberTokenCheckbox").checked) {
+          localStorage.setItem(STORAGE_TOKEN, hfToken);
+        } else {
+          localStorage.removeItem(STORAGE_TOKEN);
+        }
+        updateTokenUI();
+        bootstrap.Modal.getInstance(document.getElementById("tokenModal")).hide();
+      } else {
+        alert("Please enter a valid Hugging Face token (must start with hf_).");
+      }
+    });
+
+    // ── INIT ──────────────────────────────────────────────────────────────────────
+    initConversations();
+    renderHistorySidebar();
+    renderMessages();
+  </script>
+</body>
+
+</html>
